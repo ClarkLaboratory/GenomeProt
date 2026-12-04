@@ -294,6 +294,12 @@ is_database_generation_input_valid <- function(input) {
   vcf_option <- input$vcf_option
 
   if (input_type == "fastq_input") {
+    long_read_fastq_type <- input$long_read_fastq_type
+    if (is.null(long_read_fastq_type) || !(long_read_fastq_type %in% c("ont-cdna", "ont-drna", "pacbio-kinnex-isoseq"))) {
+      error_msg <- "Error: Please select the type of long-read FASTQ data (ONT cDNA, ONT direct RNA or PacBio Kinnex/Iso-Seq)."
+      return(error_msg)
+    }
+
     # Check if the user has uploaded a reference genome FASTA file yet
     user_reference_genome <- input$user_reference_genome
     if (is.null(user_reference_genome)) {
@@ -721,8 +727,16 @@ fastq_server <- function(input, session) {
                                                       ".mmi"))
     remove_file_if_exists(genome_index_file)
 
+    long_read_fastq_type <- input$long_read_fastq_type
+    minimap2_mapping_presets <- paste0(" -ax ", shQuote("splice:hq"))   # Presets for ont-cdna
+    if (long_read_fastq_type == "ont-drna") {
+      minimap2_mapping_presets <- paste0(" -ax ", shQuote("splice"), " -uf ", " -k14 ")
+    } else if (long_read_fastq_type == "pacbio-kinnex-isoseq") {
+      minimap2_mapping_presets <- paste0(" -ax ", shQuote("splice:hq"), " -uf ")
+    }
+
     command_minimap2_index <- paste0(conda_command, "minimap2",
-                                     " -ax ", shQuote("splice:hq"),
+                                     minimap2_mapping_presets,
                                      " -d ", shQuote(genome_index_file),
                                      " ", shQuote(user_reference_genome$datapath))
 
@@ -752,7 +766,7 @@ fastq_server <- function(input, session) {
 
       command_minimap2 <- paste0(conda_command, "minimap2 --sam-hit-only --secondary=no",
                                  " -t ", shQuote(user_threads),
-                                 " -ax ", shQuote("splice:hq"),
+                                 minimap2_mapping_presets,
                                  " -o ", shQuote(mapped_reads_file),
                                  " ", shQuote(genome_index_file),
                                  " ", shQuote(fastq_file))

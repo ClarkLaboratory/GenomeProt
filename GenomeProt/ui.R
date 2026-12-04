@@ -212,6 +212,14 @@ ui <- dashboardPage(
                                                 "BAMs" = "bam_input",
                                                 "GTF (and/or transcript counts)" = "gtf_input")),
 
+                       # input options specific to long-read FASTQs
+                       conditionalPanel(condition = "(input.sequencing_type == 'long-read') && (input.input_type == 'fastq_input')",
+                         radioButtons("long_read_fastq_type", "Select type of long-read FASTQ data (affects minimap2 mapping presets):",
+                                      choices = c("ONT cDNA (-ax splice:hq)" = "ont-cdna",
+                                                  "ONT direct RNA (-ax splice -uf -k14)" = "ont-drna",
+                                                  "PacBio Kinnex/Iso-Seq (-ax splice:hq -uf)" = "pacbio-kinnex-isoseq"))
+                       ),
+
                        # checkbox for whether to generate a variant-aware proteome database
                        checkboxInput("vcf_option", "Incorporate SNVs into protein sequences", value = FALSE),
 
@@ -244,42 +252,35 @@ ui <- dashboardPage(
                        numericInput("minimum_tx_count", "Minimum expression threshold (sum per transcript):", value = 5, min = 0, step = 1),
                        numericInput("user_threads", "CPUs:", value = 1, min = 1, step = 1),
 
+                       # reference genome FASTA file (not shown only if uploading GTF input data and no VCF)
+                       conditionalPanel(condition = "!((input.input_type == 'gtf_input') && (input.vcf_option == false))",
+                         fileInput("user_reference_genome", "Upload reference genome FASTA file (can be gzipped):", accept = c(".fasta", ".fas", ".fa", ".fna", ".ffn", ".faa", ".mpfa", ".frn",
+                                                                                                                               ".fasta.gz", ".fas.gz", ".fa.gz", ".fna.gz", ".ffn.gz", ".faa.gz", ".mpfa.gz", ".frn.gz")),
+                       ),
+
                        # FASTQ-specific input options
                        conditionalPanel(condition = "input.input_type == 'fastq_input'",
-                         fileInput("user_reference_genome", "Upload reference genome FASTA file (can be gzipped):",        accept = c(".fasta", ".fas", ".fa", ".fna", ".ffn", ".faa", ".mpfa", ".frn",
-                                                                                                                                      ".fasta.gz", ".fas.gz", ".fa.gz", ".fna.gz", ".ffn.gz", ".faa.gz", ".mpfa.gz", ".frn.gz")),
-
                          conditionalPanel(condition = "input.sequencing_type == 'short-read'",
-                           fileInput("transcriptome_file",  "Upload reference transcriptome FASTA file (can be gzipped):", accept = c(".fasta", ".fas", ".fa", ".fna", ".ffn", ".faa", ".mpfa", ".frn",
-                                                                                                                                      ".fasta.gz", ".fas.gz", ".fa.gz", ".fna.gz", ".ffn.gz", ".faa.gz", ".mpfa.gz", ".frn.gz"))
+                           fileInput("transcriptome_file", "Upload reference transcriptome FASTA file (can be gzipped):", accept = c(".fasta", ".fas", ".fa", ".fna", ".ffn", ".faa", ".mpfa", ".frn",
+                                                                                                                                     ".fasta.gz", ".fas.gz", ".fa.gz", ".fna.gz", ".ffn.gz", ".faa.gz", ".mpfa.gz", ".frn.gz"))
                          ),
 
-                         fileInput("user_fastq_files",      "Upload FASTQ files (can be gzipped):",                        accept = c(".fastq", ".fq", ".fasta", ".fas", ".fa", ".fna", ".ffn", ".faa", ".mpfa", ".frn",
-                                                                                                                                      ".fastq.gz", ".fq.gz", ".fasta.gz", ".fas.gz", ".fa.gz", ".fna.gz", ".ffn.gz", ".faa.gz", ".mpfa.gz", ".frn.gz"), multiple = TRUE),
+                         fileInput("user_fastq_files",     "Upload FASTQ files (can be gzipped):",                        accept = c(".fastq", ".fq", ".fasta", ".fas", ".fa", ".fna", ".ffn", ".faa", ".mpfa", ".frn",
+                                                                                                                                     ".fastq.gz", ".fq.gz", ".fasta.gz", ".fas.gz", ".fa.gz", ".fna.gz", ".ffn.gz", ".faa.gz", ".mpfa.gz", ".frn.gz"), multiple = TRUE),
                        ),
 
                        # BAM-specific input options
                        conditionalPanel(condition = "input.input_type == 'bam_input'",
-                         fileInput("user_reference_genome", "Upload reference genome FASTA file (can be gzipped):", accept = c(".fasta", ".fas", ".fa", ".fna", ".ffn", ".faa", ".mpfa", ".frn",
-                                                                                                                               ".fasta.gz", ".fas.gz", ".fa.gz", ".fna.gz", ".ffn.gz", ".faa.gz", ".mpfa.gz", ".frn.gz")),
-                         fileInput("user_bam_files",        "Upload BAM files:",                                    accept = c(".bam"), multiple = TRUE),
+                         fileInput("user_bam_files", "Upload BAM files:", accept = c(".bam"), multiple = TRUE),
                        ),
 
                        # GTF-specific input options
                        conditionalPanel(condition = "input.input_type == 'gtf_input'",
                          conditionalPanel(condition = "input.sequencing_type == 'long-read'",
-                           fileInput("user_gtf_file",         "Upload user-generated transcript annotation GTF file (e.g. 'bambu_transcript_annotations.gtf'):", accept = c(".gtf", ".gff", ".gff2", ".gff3")),
-                           fileInput("user_tx_count_file",    "Upload user-generated transcript counts file (optional; e.g. 'bambu_transcript_counts.txt'):",    accept = c(".txt", ".csv", ".tsv"))
+                           fileInput("user_gtf_file",    "Upload user-generated transcript annotation GTF file (e.g. 'bambu_transcript_annotations.gtf'):",                  accept = c(".gtf", ".gff", ".gff2", ".gff3"))
                          ),
 
-                         conditionalPanel(condition = "input.sequencing_type == 'short-read'",
-                           fileInput("user_tx_count_file",    "Upload user-generated transcript counts file (e.g. 'bambu_transcript_counts.txt'):", accept = c(".txt", ".csv", ".tsv"))
-                         ),
-
-                         conditionalPanel(condition = "input.vcf_option == true",
-                           fileInput("user_reference_genome", "Upload reference genome FASTA file (can be gzipped):", accept = c(".fasta", ".fas", ".fa", ".fna", ".ffn", ".faa", ".mpfa", ".frn",
-                                                                                                                                 ".fasta.gz", ".fas.gz", ".fa.gz", ".fna.gz", ".ffn.gz", ".faa.gz", ".mpfa.gz", ".frn.gz"))
-                         )
+                         fileInput("user_tx_count_file", "Upload user-generated transcript counts file (optional for short-read data; e.g. 'bambu_transcript_counts.txt'):", accept = c(".txt", ".csv", ".tsv"))
                        ),
 
                        # reference transcriptome GTF file

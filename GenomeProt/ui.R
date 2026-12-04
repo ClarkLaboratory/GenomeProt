@@ -255,7 +255,7 @@ ui <- dashboardPage(
                        # reference genome FASTA file (not shown only if uploading GTF input data and no VCF)
                        conditionalPanel(condition = "!((input.input_type == 'gtf_input') && (input.vcf_option == false))",
                          fileInput("user_reference_genome", "Upload reference genome FASTA file (can be gzipped):", accept = c(".fasta", ".fas", ".fa", ".fna", ".ffn", ".faa", ".mpfa", ".frn",
-                                                                                                                               ".fasta.gz", ".fas.gz", ".fa.gz", ".fna.gz", ".ffn.gz", ".faa.gz", ".mpfa.gz", ".frn.gz")),
+                                                                                                                               ".fasta.gz", ".fas.gz", ".fa.gz", ".fna.gz", ".ffn.gz", ".faa.gz", ".mpfa.gz", ".frn.gz"))
                        ),
 
                        # FASTQ-specific input options
@@ -266,12 +266,12 @@ ui <- dashboardPage(
                          ),
 
                          fileInput("user_fastq_files",     "Upload FASTQ files (can be gzipped):",                        accept = c(".fastq", ".fq", ".fasta", ".fas", ".fa", ".fna", ".ffn", ".faa", ".mpfa", ".frn",
-                                                                                                                                     ".fastq.gz", ".fq.gz", ".fasta.gz", ".fas.gz", ".fa.gz", ".fna.gz", ".ffn.gz", ".faa.gz", ".mpfa.gz", ".frn.gz"), multiple = TRUE),
+                                                                                                                                     ".fastq.gz", ".fq.gz", ".fasta.gz", ".fas.gz", ".fa.gz", ".fna.gz", ".ffn.gz", ".faa.gz", ".mpfa.gz", ".frn.gz"), multiple = TRUE)
                        ),
 
                        # BAM-specific input options
                        conditionalPanel(condition = "input.input_type == 'bam_input'",
-                         fileInput("user_bam_files", "Upload BAM files:", accept = c(".bam"), multiple = TRUE),
+                         fileInput("user_bam_files", "Upload BAM files:", accept = c(".bam"), multiple = TRUE)
                        ),
 
                        # GTF-specific input options

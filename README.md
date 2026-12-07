@@ -145,7 +145,7 @@ Before running the example commands below, replace the example paths with the ac
 Required files: A reference genome FASTA and a reference transcriptome GTF.
 
 ```bash
-bash genomeprot_database_module_cli.sh -s long-read -t FASTQ -o HUMAN -p 20 -g reference_genome.fa -a reference_transcriptome.gtf -T all -l 30 -U TRUE -D TRUE -m 5 -d fastq_files/ -O output_directory/
+bash genomeprot_database_module_cli.sh -s ont-cdna -t FASTQ -o HUMAN -p 20 -g reference_genome.fa -a reference_transcriptome.gtf -T all -l 30 -U TRUE -D TRUE -m 5 -d fastq_files/ -O output_directory/
 ```
 </details>
 
@@ -156,7 +156,7 @@ Required files: A reference genome FASTA and a reference transcriptome GTF.
 Useful when <u>genome</u>-aligned BAM files have already been generated.
 
 ```bash
-bash genomeprot_database_module_cli.sh -s long-read -t BAM -o HUMAN -p 20 -g reference_genome.fa -a reference_transcriptome.gtf -T all -l 30 -U TRUE -D TRUE -m 5 -d bam_files/ -O output_directory/
+bash genomeprot_database_module_cli.sh -s ont-cdna -t BAM -o HUMAN -p 20 -g reference_genome.fa -a reference_transcriptome.gtf -T all -l 30 -U TRUE -D TRUE -m 5 -d bam_files/ -O output_directory/
 ```
 </details>
 
@@ -167,7 +167,7 @@ Required files: A reference transcriptome GTF and a custom transcript annotation
 Useful when transcript annotations have already been generated.
 
 ```bash
-bash genomeprot_database_module_cli.sh -s long-read -t GTF -o HUMAN -p 20 -a reference_transcriptome.gtf -G bambu_transcript_annotations.gtf -T all -l 30 -U TRUE -D TRUE -m 5 -O output_directory/
+bash genomeprot_database_module_cli.sh -s ont-cdna -t GTF -o HUMAN -p 20 -a reference_transcriptome.gtf -G bambu_transcript_annotations.gtf -T all -l 30 -U TRUE -D TRUE -m 5 -O output_directory/
 ```
 </details>
 
@@ -206,7 +206,7 @@ bash genomeprot_database_module_cli.sh -s short-read -t GTF -o HUMAN -p 20 -a re
 <summary><b>7. Run the test data through the database generation module</b></summary>
 
 ```bash
-bash genomeprot_database_module_cli.sh -s long-read -t BAM -o HUMAN -g testdata/GRCh38_chr1_6_7_masked.fa -a testdata/gencode_v47_sorted.gtf -v testdata/BRAF_mutation.vcf -d testdata/long_read_bam/ -O output_directory/
+bash genomeprot_database_module_cli.sh -s ont-cdna -t BAM -o HUMAN -g testdata/GRCh38_chr1_6_7_masked.fa -a testdata/gencode_v47_sorted.gtf -v testdata/BRAF_mutation.vcf -d testdata/long_read_bam/ -O output_directory/
 ```
 
 This should take around 1 to 2 minutes on a normal desktop computer. The expected output files can be found in this ZIP file <a href="https://genomeprot.researchsoftware.unimelb.edu.au/testdata_output/database_results.zip">here</a>.
@@ -218,7 +218,7 @@ This should take around 1 to 2 minutes on a normal desktop computer. The expecte
 |--------|-------------|
 | `-p` | Number of threads (default: 1) |
 | `-O` | Output directory [required] |
-| `-s` | Sequencing type: `long-read` or `short-read` [required] |
+| `-s` | Sequencing type: `ont-cdna`, `ont-drna`, `pacbio-kinnex-isoseq` or `short-read` [required] |
 | `-t` | Input data type: `FASTQ`, `BAM` or `GTF` [required] |
 | `-d` | Sample directory [required for FASTQ and BAM input; FASTQ files can be gzipped] |
 | `-o` | Organism: `HUMAN`, `CAEEL`, `DROME`, `MOUSE`, `RAT` or `DANRE` |

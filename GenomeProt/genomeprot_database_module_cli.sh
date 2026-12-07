@@ -186,6 +186,7 @@ function process_long_read_samples() {
     output_dir=$5
     threads=$6
     organism=$7
+    sequencing_type=$8
 
     bam_folder="$sample_dir"
 
@@ -194,8 +195,16 @@ function process_long_read_samples() {
         genome_index_filename_without_extension=$(basename "$genome_fa" | sed -E 's/\.(fasta|fas|fa|fna|ffn|faa|mpfa|frn)(\.gz)?$//g')
         genome_index_path="${output_dir}/${genome_index_filename_without_extension}.mmi"
 
+        mapping_preset="-ax splice:hq"
+        if [ "$sequencing_type" = "ont-drna" ]; then
+            mapping_preset="-ax splice -uf -k14"
+        elif [ "$sequencing_type" = "pacbio-kinnex-isoseq" ]; then
+            mapping_preset="-ax splice:hq -uf"
+        fi
+
+        echo "minimap2 mapping preset: $mapping_preset (selected for $sequencing_type FASTQ data)" | tee -a "$log_file"
         echo 'Generating minimap2 index' | tee -a "$log_file"
-        "$conda_path" run -n "$genomeprot_env" minimap2 -ax splice:hq -d "$genome_index_path" "$genome_fa"
+        "$conda_path" run -n "$genomeprot_env" minimap2 $mapping_preset -d "$genome_index_path" "$genome_fa"
         echo 'Indexing complete.' | tee -a "$log_file"
 
         bam_folder="$output_dir"
@@ -204,7 +213,7 @@ function process_long_read_samples() {
         for fastq_file_path in "${fastq_files[@]}"; do
             file_prefix=$(basename "$fastq_file_path" | sed -E 's/\.(fastq|fq|fasta|fas|fa|fna|ffn|faa|mpfa|frn)(\.gz)?$//g')
             echo "Processing: $file_prefix" | tee -a "$log_file"
-            "$conda_path" run -n "$genomeprot_env" bash -c "minimap2 --sam-hit-only --secondary=no -t $threads -ax splice:hq $genome_index_path $fastq_file_path | samtools view -bh | samtools sort -@ $threads -o ${bam_folder}${file_prefix}.bam"
+            "$conda_path" run -n "$genomeprot_env" bash -c "minimap2 --sam-hit-only --secondary=no -t $threads $mapping_preset $genome_index_path $fastq_file_path | samtools view -bh | samtools sort -@ $threads -o ${bam_folder}${file_prefix}.bam"
         done
         echo 'Genome alignment completed.' | tee -a "$log_file"
     fi
@@ -316,7 +325,7 @@ GENERAL
   -O, --output-dir <dir>          Output directory [required]
 
 INPUT
-  -s, --sequencing-type <type>    Sequencing type: long-read | short-read [required]
+  -s, --sequencing-type <type>    Sequencing type: ont-cdna | ont-drna | pacbio-kinnex-isoseq | short-read [required]
   -t, --data-type <type>          Input data type: FASTQ | BAM | GTF [required]
   -d, --sample-dir <dir>          Sample directory [required for FASTQ and BAM input; FASTQ files can be gzipped]
   -o, --organism <name>           Organism: HUMAN | CAEEL | DROME | MOUSE | RAT | DANRE [required]
@@ -395,7 +404,7 @@ while true; do
         -h | --help )               usage; exit 0 ;;
         -p | --threads )            threads="$2"; shift 2 ;;
         -O | --output-dir )         output_directory="$2"; shift 2 ;;
-        -s | --sequencing-type )    sequencing_platform="$2"; shift 2 ;;
+        -s | --sequencing-type )    sequencing_type="$2"; shift 2 ;;
         -t | --data-type )          data_type="$2"; shift 2 ;;
         -d | --sample-dir )         sample_directory="$2"; shift 2 ;;
         -o | --organism )           organism="$2"; shift 2 ;;
@@ -434,13 +443,13 @@ fi
 log_file="${output_directory}database_module_logfile.txt"
 echo "Log file: $log_file" | tee -a "$log_file"
 
-if [ -z "$sequencing_platform" ]; then
+if [ -z "$sequencing_type" ]; then
     echo 'Error: A sequencing type must be specified.' | tee -a "$log_file" >&2
     exit 1
-elif [ "$sequencing_platform" = "long-read" ] || [ "$sequencing_platform" = "short-read" ]; then
-    echo "Sequencing type: $sequencing_platform" | tee -a "$log_file"
+elif [ "$sequencing_type" = "ont-cdna" ] || [ "$sequencing_type" = "ont-drna" ] || [ "$sequencing_type" = "pacbio-kinnex-isoseq" ] || [ "$sequencing_type" = "short-read" ]; then
+    echo "Sequencing type: $sequencing_type" | tee -a "$log_file"
 else
-    echo "Error: The sequencing type '$sequencing_platform' is not supported. Please specify either 'long-read' or 'short-read'." | tee -a "$log_file" >&2
+    echo "Error: The sequencing type '$sequencing_type' is not supported. Please specify 'ont-cdna' (Oxford Nanopore cDNA), 'ont-drna' (Oxford Nanopore direct RNA), 'pacbio-kinnex-isoseq' (PacBio Kinnex/Iso-Seq), or 'short-read'." | tee -a "$log_file" >&2
     exit 1
 fi
 
@@ -615,7 +624,7 @@ if [ "$data_type" = "FASTQ" ] || [ "$data_type" = "BAM" ]; then
         exit 1
     fi
 
-    if [ "$sequencing_platform" = "short-read" ] && [ "$data_type" = "FASTQ" ]; then
+    if [ "$sequencing_type" = "short-read" ] && [ "$data_type" = "FASTQ" ]; then
         if [ -z "$transcriptome_fa" ]; then
             echo "Error: A reference transcriptome FASTA is required for short-read FASTQ input files." | tee -a "$log_file" >&2
             exit 1
@@ -664,7 +673,7 @@ if [ "$data_type" = "FASTQ" ] || [ "$data_type" = "BAM" ]; then
             filename=$(basename "$file")
 
             # For short-read FASTQ samples, separate the files into paired-end and single-end
-            if [ "$sequencing_platform" = "short-read" ]; then
+            if [ "$sequencing_type" = "short-read" ]; then
                 sample_id=$(echo "$filename" | sed -E 's/_R1\.(fastq|fq|fasta|fas|fa|fna|ffn|faa|mpfa|frn)(\.gz)?$//g')
                 if [ -n "$sample_id" ] && [ "${#sample_id}" -lt "${#filename}" ]; then
                     fastq_r1_sample_ids[$r1_index]="$sample_id"
@@ -706,7 +715,7 @@ if [ "$data_type" = "FASTQ" ] || [ "$data_type" = "BAM" ]; then
                 for index1 in $(seq $(( index0 + 1 )) $(( se_index - 1 ))); do
                     sample_id1=${fastq_se_sample_ids[$index1]}
                     if [ "$sample_id0" = "$sample_id1" ]; then
-                        if [ "$sequencing_platform" = "short-read" ]; then
+                        if [ "$sequencing_type" = "short-read" ]; then
                             echo 'Error: There are duplicate sample IDs for single-end FASTQ files. Please ensure all sample IDs are unique.' | tee -a "$log_file" >&2
                         else
                             echo 'Error: There are duplicate sample IDs for long-read FASTQ files. Please ensure all sample IDs are unique.' | tee -a "$log_file" >&2
@@ -717,7 +726,7 @@ if [ "$data_type" = "FASTQ" ] || [ "$data_type" = "BAM" ]; then
             done
         fi
 
-        if [ "$sequencing_platform" = "short-read" ]; then
+        if [ "$sequencing_type" = "short-read" ]; then
             # Check for duplicate R1 IDs
             for index0 in $(seq 0 $(( r1_index - 2 ))); do
                 sample_id0=${fastq_r1_sample_ids[$index0]}
@@ -801,11 +810,11 @@ if [ "$data_type" = "FASTQ" ] || [ "$data_type" = "BAM" ]; then
 
     echo "Reference genome FASTA: $genome_fa" | tee -a "$log_file"
 
-    if [ "$sequencing_platform" = "short-read" ] && [ "$data_type" = "FASTQ" ]; then
+    if [ "$sequencing_type" = "short-read" ] && [ "$data_type" = "FASTQ" ]; then
         echo "Reference transcriptome FASTA: $transcriptome_fa" | tee -a "$log_file"
     fi
 else
-    if [ "$sequencing_platform" = "long-read" ]; then
+    if [ "$sequencing_type" != "short-read" ]; then
         if [ -z "$custom_gtf" ]; then
             echo "Error: A custom transcript annotation GTF is required for long-read GTF input." | tee -a "$log_file" >&2
             exit 1
@@ -841,7 +850,7 @@ else
         echo "Reference genome FASTA: $genome_fa" | tee -a "$log_file"
     fi
 
-    if [ "$sequencing_platform" = "long-read" ]; then
+    if [ "$sequencing_type" != "short-read" ]; then
         if [ -z "$tx_counts_file" ]; then
             tx_counts_file="None"
         elif ! [ -f "$tx_counts_file" ]; then
@@ -878,16 +887,16 @@ echo "Run started at: $start" | tee -a "$log_file"
 
 if [ "$data_type" = "GTF" ]; then
     custom_gtf_file="$custom_gtf"
-    if [ "$sequencing_platform" = "long-read" ]; then
+    if [ "$sequencing_type" != "short-read" ]; then
         custom_gtf_file="$reference_gtf"
     fi
-elif [ "$sequencing_platform" = "short-read" ]; then
+elif [ "$sequencing_type" = "short-read" ]; then
     process_short_read_samples fastq_r1_pe[@] fastq_r2_pe[@] fastq_se[@] bamfiles[@] "$genome_fa" "$transcriptome_fa" "$reference_gtf" "$output_directory" "$threads"
 
     custom_gtf_file="$reference_gtf"
     tx_counts_file="${output_directory}salmon_transcript_counts.txt"
 else
-    process_long_read_samples fastq_se[@] "$genome_fa" "$reference_gtf" "$sample_directory" "$output_directory" "$threads" "$organism"
+    process_long_read_samples fastq_se[@] "$genome_fa" "$reference_gtf" "$sample_directory" "$output_directory" "$threads" "$organism" "$sequencing_type"
 
     custom_gtf_file="${output_directory}bambu_transcript_annotations.gtf"
     tx_counts_file="${output_directory}bambu_transcript_counts.txt"

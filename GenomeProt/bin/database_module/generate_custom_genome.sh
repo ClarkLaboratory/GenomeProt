@@ -123,10 +123,10 @@ elif ! [[ "$vcf_file" == *.vcf ]]; then
     exit 1
 fi
 
-vcf_file_name=$(/usr/bin/basename $vcf_file)
+vcf_file_name=$(/usr/bin/basename "$vcf_file")
 vcf_file_without_extn="${vcf_file_name%.*}"
 
-genome_file=$(/usr/bin/basename $genome_fa)
+genome_file=$(/usr/bin/basename "$genome_fa")
 genome_file_without_extn="${genome_file%.*}"
 
 # Segregate homozygous and heterozygous variants in the VCF file into two separate files

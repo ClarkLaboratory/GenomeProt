@@ -634,7 +634,7 @@ wt_orfome <- get_transcript_orfs(filteredgtf = filtered_gtf, genomedb = genomedb
 # generate custom genome
 if (!is.null(ref_genome) && !is.null(vcf_file)) { # if a genome and VCF have been uploaded
   # define bash script command to inject variants into genome
-  custom_genome_command <- paste0("bash bin/database_module/generate_custom_genome.sh -g ", ref_genome, " -v ", vcf_file, " -o ", output_directory)
+  custom_genome_command <- paste0("bash bin/database_module/generate_custom_genome.sh -g ", shQuote(ref_genome), " -v ", shQuote(vcf_file), " -o ", shQuote(output_directory))
   system(custom_genome_command)
 
   # fetch variant protein sequences based on variants provided in VCF file
